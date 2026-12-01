@@ -39,6 +39,22 @@ function faqLd(faqs = []) {
   };
 }
 
+// Preguntas frecuentes de un articulo del blog: la seccion que empieza con un
+// <h2> "Preguntas frecuentes" y cada <h3> seguido de su <p>. Se leen del
+// mismo HTML que ve el lector (nada extra para buscadores).
+export function blogFaqs(html = '') {
+  const section = html.match(/<h2[^>]*>\s*Preguntas frecuentes\s*<\/h2>([\s\S]*?)(?=<h2[\s>]|$)/i);
+  if (!section) return [];
+  const faqs = [];
+  const pair = /<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/gi;
+  for (const match of section[1].matchAll(pair)) {
+    const q = stripHtml(match[1]);
+    const a = stripHtml(match[2]);
+    if (q && a) faqs.push({ q, a });
+  }
+  return faqs;
+}
+
 function productGroupLd(ficha, { ssr, modelo, url }) {
   return {
     '@context': 'https://schema.org',
@@ -223,8 +239,9 @@ export async function loadPage(route, ssr) {
               mainEntityOfPage: `${SITE_URL}${route.pathname}`,
               about: BRAND,
               inLanguage: 'es-CL'
-            }
-          ]
+            },
+            faqLd(blogFaqs(post.contenido_html))
+          ].filter(Boolean)
         }
       };
     }
