@@ -13,7 +13,8 @@ const BRAND = { '@type': 'Brand', '@id': 'https://www.powerenergy.cl/#faretto', 
 const DISTRIBUIDOR = 'Power Energy, distribuidor autorizado de Faretto y Lumex en Chile.';
 
 const unique = (values) => [...new Set(values.filter(Boolean))];
-const truncate = (text, max = 300) => (text.length > max ? `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : text);
+// 155: lo que Google muestra de una meta description sin cortarla.
+const truncate = (text, max = 155) => (text.length > max ? `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : text);
 const stripHtml = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const specOf = (product, label) => (product.specs || []).find((spec) => spec.label.toLowerCase() === label)?.valor;
 
@@ -24,6 +25,17 @@ function breadcrumb(items) {
     itemListElement: [{ name: 'Inicio', path: '/' }, ...items].map((item, index) => ({
       '@type': 'ListItem', position: index + 1, name: item.name, item: `${SITE_URL}${item.path}`
     }))
+  };
+}
+
+// Preguntas frecuentes visibles en la pagina de la familia (ver
+// src/lib/familyContent.js); mismo texto en el HTML y aqui.
+function faqLd(faqs = []) {
+  if (!faqs.length) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({ '@type': 'Question', name: faq.q, acceptedAnswer: { '@type': 'Answer', text: faq.a } }))
   };
 }
 
@@ -81,19 +93,18 @@ export async function loadPage(route, ssr) {
         initialData,
         head: {
           title: ssr.pageTitle({ name: 'home' }),
-          description: `Iluminación técnica Faretto en Chile: plafones, paneles LED, luminaria pública, proyectores, campanas industriales y cintas LED con ficha técnica. ${DISTRIBUIDOR}`
+          description: 'Faretto, iluminación LED técnica en Chile: plafones, paneles, luminaria pública, proyectores y campanas industriales con ficha técnica.'
         }
       };
     }
 
     case 'catalogo': {
-      const familias = productos ? unique(productos.map((p) => ssr.resolveFamily(p.nombre).label)) : [];
       return {
         status: 200,
         initialData,
         head: {
           title: ssr.pageTitle({ name: 'catalogo' }),
-          description: truncate(`Catálogo completo Faretto${productos ? ` con ${productos.length} productos` : ''}: ${familias.join(', ') || 'plafones, paneles LED, luminaria pública y más'}. Fichas técnicas descargables. ${DISTRIBUIDOR}`),
+          description: truncate(`Catálogo Faretto${productos ? ` con ${productos.length} productos` : ''}: plafones, paneles LED, luminaria pública, proyectores, campanas industriales y más. Ficha técnica por modelo.`),
           jsonLd: [breadcrumb([{ name: 'Catálogo', path: '/catalogo' }])]
         }
       };
@@ -104,14 +115,15 @@ export async function loadPage(route, ssr) {
       const members = productos?.filter((p) => ssr.resolveFamily(p.nombre).id === route.familia);
       if (members && members.length === 0) return notFound();
       const modelos = members ? unique(members.map((p) => ssr.resolveModelo(p.nombre))) : [];
+      const content = ssr.familyContent(route.familia);
       return {
         status: 200,
         initialData,
         head: {
-          title: ssr.pageTitle({ name: 'familia', familia: family.label }),
-          description: truncate(`${family.label} Faretto${members ? `: ${members.length} productos` : ''}${modelos.length ? ` en los modelos ${modelos.join(', ')}` : ''}. Potencias, temperaturas de color, medidas y ficha técnica. ${DISTRIBUIDOR}`),
+          title: ssr.pageTitle({ name: 'familia', familia: family.label, familiaId: route.familia }),
+          description: content?.description || truncate(`${family.label} Faretto${members ? `: ${members.length} productos` : ''}${modelos.length ? ` en los modelos ${modelos.join(', ')}` : ''}. Potencias, temperaturas de color, medidas y ficha técnica.`),
           image: members?.find((p) => p.imagen)?.imagen,
-          jsonLd: [breadcrumb([{ name: 'Catálogo', path: '/catalogo' }, { name: family.label, path: route.pathname }])]
+          jsonLd: [breadcrumb([{ name: 'Catálogo', path: '/catalogo' }, { name: family.label, path: route.pathname }]), faqLd(content?.faqs)].filter(Boolean)
         }
       };
     }
@@ -125,7 +137,8 @@ export async function loadPage(route, ssr) {
       if (members.length === 0) return notFound();
       const modelo = ssr.resolveModelo(members[0].nombre);
       const fichas = ssr.buildProductGroups(members, initialData.galeria || []);
-      const potencias = unique(members.map((p) => specOf(p, 'potencia')?.toUpperCase()));
+      const watts = (text) => parseFloat(String(text).replace(',', '.')) || 0;
+      const potencias = unique(members.map((p) => specOf(p, 'potencia')?.toUpperCase())).sort((a, b) => watts(a) - watts(b));
       const temperaturas = unique(members.map((p) => specOf(p, 'temperatura')));
       const url = `${SITE_URL}${route.pathname}`;
       return {
@@ -133,7 +146,9 @@ export async function loadPage(route, ssr) {
         initialData,
         head: {
           title: ssr.pageTitle({ name: 'modelo', familia: family.label, modelo }),
-          description: truncate(`${ssr.modeloHeading(family.label, modelo)}: ${unique(fichas.map((f) => f.titulo)).join(', ')}.${potencias.length ? ` Potencias ${potencias.join(', ')}.` : ''}${temperaturas.length ? ` Temperaturas ${temperaturas.join(', ')}.` : ''} SKU ${members.map((p) => p.sku).join(', ')}. Ficha técnica descargable. ${DISTRIBUIDOR}`),
+          // Sin la lista de SKU (cortaba la descripcion a la mitad): potencias
+          // y temperaturas son lo que se busca; los SKU siguen en la pagina.
+          description: truncate(`${ssr.modeloHeading(family.label, modelo)}${potencias.length ? ` de ${potencias.join(', ')}` : ''}${temperaturas.length ? `, ${temperaturas.join(', ')}` : ''}. Medidas, lúmenes y ficha técnica descargable.`),
           image: fichas.find((f) => f.imagen)?.imagen,
           type: 'product',
           jsonLd: [
@@ -184,7 +199,7 @@ export async function loadPage(route, ssr) {
       }
       if (!post) return { status: 200, initialData, head: { title: 'Blog — Faretto', description: '' } };
       initialData.blogPost = post;
-      const description = truncate(post.seo_description || post.resumen || stripHtml(post.contenido_html), 300);
+      const description = truncate(post.seo_description || post.resumen || stripHtml(post.contenido_html));
       return {
         status: 200,
         initialData,

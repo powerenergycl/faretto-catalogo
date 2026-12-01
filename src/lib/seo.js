@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { familyContent } from './familyContent.js';
 
 const normalize = (text = '') => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -13,11 +14,11 @@ export function modeloHeading(familia = '', modelo = '') {
 
 // Titulos por pagina: los usa el servidor para el <title> inicial (ver
 // server/seo.js) y cada pagina para actualizarlo al navegar dentro del sitio.
-export function pageTitle({ name, familia, modelo, titulo } = {}) {
+export function pageTitle({ name, familia, familiaId, modelo, titulo } = {}) {
   switch (name) {
     case 'home': return 'Faretto Chile — Iluminación LED técnica | Power Energy';
     case 'catalogo': return 'Catálogo Faretto — Iluminación LED con ficha técnica | Power Energy';
-    case 'familia': return `${familia} Faretto — Catálogo y fichas técnicas`;
+    case 'familia': return familyContent(familiaId)?.title || `${familia} Faretto — Catálogo y fichas técnicas`;
     case 'modelo': return `${modeloHeading(familia, modelo)} — Ficha técnica y variantes`;
     case 'lumex': return 'Línea Lumex — Iluminación industrial Faretto';
     case 'blog': return 'Blog Faretto — Iluminación LED, normativa y proyectos';

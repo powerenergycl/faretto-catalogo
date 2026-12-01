@@ -18,3 +18,4 @@ export function render(url, initialData = {}) {
 export * from './lib/catalog.js';
 export * from './lib/routes.js';
 export { pageTitle, modeloHeading } from './lib/seo.js';
+export { familyContent, FAMILY_CONTENT } from './lib/familyContent.js';
