@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MessageCircle, ShoppingCart, Users2, LifeBuoy, HelpCircle, Send, CheckCircle2 } from 'lucide-react';
 import { submitFarettoContacto } from '../lib/api.js';
+import { getLeadAttribution } from '../lib/attribution.js';
 import { usePageTitle, pageTitle } from '../lib/seo.js';
 
 // Mismas categorias que el selector "Asunto" de la referencia entregada por
@@ -31,7 +32,7 @@ export function ContactoPage() {
     setStatus('sending');
     setError('');
     try {
-      await submitFarettoContacto(form);
+      await submitFarettoContacto({ ...form, atribucion: getLeadAttribution() });
       setStatus('sent');
       setForm(EMPTY_FORM);
     } catch (err) {
@@ -55,9 +56,6 @@ export function ContactoPage() {
             ))}
           </ul>
 
-          <a className="contact-whatsapp" href="https://wa.me/" target="_blank" rel="noreferrer">
-            <MessageCircle size={17} /> Escríbenos por WhatsApp
-          </a>
         </aside>
 
         <div className="contact-form-wrap">
@@ -65,7 +63,7 @@ export function ContactoPage() {
             <div className="contact-success">
               <CheckCircle2 size={36} />
               <h2>¡Mensaje enviado!</h2>
-              <p>Gracias por escribirnos. Te contactaremos a la brevedad.</p>
+              <p>Gracias por escribirnos. Un ejecutivo comercial te contactará a la brevedad.</p>
               <button type="button" className="ghost-button-teal" onClick={() => setStatus('idle')}>Enviar otro mensaje</button>
             </div>
           ) : (
@@ -96,6 +94,10 @@ export function ContactoPage() {
                 <span>Mensaje</span>
                 <textarea rows={5} value={form.mensaje} onChange={(event) => updateField('mensaje', event.target.value)} placeholder="Cuéntanos en qué te podemos ayudar" required />
               </label>
+              <p className="contact-privacy">
+                Usamos tus datos solo para responder tu consulta. Más información en nuestra{' '}
+                <a href="https://powerenergy.cl/pagina/politica-de-proteccion-de-datos-personales" target="_blank" rel="noreferrer">política de protección de datos personales</a>.
+              </p>
               {status === 'error' && <div className="contact-error">{error}</div>}
               <button type="submit" disabled={status === 'sending'}>
                 {status === 'sending' ? 'Enviando…' : <>Enviar <Send size={16} /></>}

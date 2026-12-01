@@ -5,9 +5,9 @@ import { productPath } from '../lib/routes.js';
 
 // Buscador conversacional local - NO es un chatbot con IA real: busca por
 // texto en el mismo catalogo ya cargado (fetchFarettoProductos, App.jsx) y
-// responde con look de chat. Reemplaza al icono de WhatsApp del header
-// (pedido del 27-08-2026) - "hablar con un asesor" queda como salida dentro
-// de las respuestas del bot, no como boton propio en el header.
+// responde con look de chat. Si no encuentra nada, deriva al formulario de
+// contacto (faretto.cl no usa WhatsApp desde el 01-12-2026: todo contacto va
+// por el formulario, que asigna vendedor y llega al CRM-ADQUERIA).
 const GREETING = '¡Hola! 👋 Escribe un modelo, SKU o tipo de producto — por ejemplo "plafón redondo", "campana UFO" o "2105".';
 
 const SUGGESTIONS = ['Plafones', 'Focos', 'Paneles LED', 'Campanas LED', 'Cintas LED'];
@@ -114,7 +114,7 @@ export function ChatSearchWidget({ productos = [], onNavigate }) {
         : {
           role: 'bot',
           text: `No encontré productos para "${query}". Prueba con otro modelo, SKU o tipo de producto, o `,
-          whatsapp: true
+          contacto: true
         }
     ]);
     setInput('');
@@ -133,10 +133,10 @@ export function ChatSearchWidget({ productos = [], onNavigate }) {
               <div className={`chat-bubble chat-bubble-${message.role}`} key={index}>
                 <p>
                   {message.text}
-                  {message.whatsapp && (
-                    <a href="https://wa.me/" target="_blank" rel="noreferrer">habla con un asesor por WhatsApp</a>
+                  {message.contacto && (
+                    <a href="/contacto" onClick={(event) => { event.preventDefault(); setOpen(false); onNavigate('/contacto'); }}>escríbenos por el formulario de contacto</a>
                   )}
-                  {message.whatsapp && '.'}
+                  {message.contacto && '.'}
                 </p>
                 {message.results && (
                   <div className="chat-results">

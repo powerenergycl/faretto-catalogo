@@ -22,7 +22,7 @@ export function Footer() {
         </div>
         <div>
           <h4>Ayuda</h4>
-          <a href="https://wa.me/" target="_blank" rel="noreferrer">Cotizar por WhatsApp</a>
+          <a href="/contacto">Contacto</a>
           <a href="https://powerenergy.cl/pagina/terminos-y-condiciones" target="_blank" rel="noreferrer">Términos y condiciones</a>
         </div>
       </div>

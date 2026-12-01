@@ -32,7 +32,7 @@ const FALLBACK_QUICKLINKS = [
   { nombre: 'Focos', icono: 'flashlight', url_destino: '/catalogo/focos' },
   { nombre: 'Tubos y otros', icono: 'zap', url_destino: '/catalogo/tubos' },
   { nombre: 'Catálogo completo', icono: 'layout-list', url_destino: '/catalogo' },
-  { nombre: 'Cotizar por WhatsApp', icono: 'message-circle', url_destino: 'https://wa.me/' },
+  { nombre: 'Contacto', icono: 'message-circle', url_destino: '/contacto' },
   { nombre: 'Power Energy', icono: 'building-2', url_destino: 'https://powerenergy.cl' }
 ];
 

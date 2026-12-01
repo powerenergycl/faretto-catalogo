@@ -15,6 +15,7 @@ import { ChatSearchWidget } from './components/ChatSearchWidget.jsx';
 import { fetchFarettoProductos, fetchFarettoGaleria } from './lib/api.js';
 import { parseRoute, legacyCatalogPath } from './lib/routes.js';
 import { InitialDataContext } from './lib/initialData.js';
+import { captureLeadAttribution } from './lib/attribution.js';
 
 function splitUrl(url) {
   const { pathname, search } = new URL(url, 'http://localhost');
@@ -32,6 +33,9 @@ export function App({ initialUrl, initialData = {} }) {
   const [productos, setProductos] = useState(initialData.productos || []);
   const [status, setStatus] = useState(initialData.productos ? 'ready' : 'loading');
   const [galeriaGrupos, setGaleriaGrupos] = useState(initialData.galeria || []);
+
+  // Origen de la visita para el formulario de contacto (ver lib/attribution.js).
+  useEffect(() => { captureLeadAttribution(); }, []);
 
   useEffect(() => {
     const onPopState = () => setUrl(currentUrl());
