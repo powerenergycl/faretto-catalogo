@@ -15,7 +15,14 @@ async function build(ssr) {
   const lines = [
     '# Faretto Chile',
     '',
-    '> Catálogo oficial de iluminación técnica Faretto en Chile: plafones, paneles LED, luminaria pública, proyectores, campanas industriales, equipos de emergencia, cintas LED y más, con especificaciones y ficha técnica por modelo. Incluye la línea Lumex. Power Energy (https://www.powerenergy.cl) es distribuidor autorizado de las marcas Faretto y Lumex en Chile.',
+    '> Faretto es una marca de iluminación LED técnica en Chile. Este es su catálogo oficial: plafones, paneles LED, luminaria pública, proyectores, campanas industriales, equipos estancos y de emergencia, cintas LED y más, con especificaciones y ficha técnica por modelo. Incluye la línea Lumex. Power Energy (https://www.powerenergy.cl) es distribuidor autorizado de las marcas Faretto y Lumex en Chile.',
+    '',
+    'Datos clave:',
+    '',
+    '- Fichas técnicas con potencia, lúmenes, temperatura de color, protección IP, medidas, vida útil y garantía de cada variante.',
+    '- Luminaria pública y proyectores con versiones que cumplen el DS1, la norma chilena de contaminación lumínica (reemplazó al DS43).',
+    '- Modelos con driver Philips (paneles Pegasus, campanas Eltanin y Taurus).',
+    '- Temperaturas de color: cálida (2700-3000K), neutra (4000K) y fría (5000-6500K); varios focos son 3CCT (seleccionables).',
     '',
     '- Distribuidor autorizado de Faretto y Lumex en Chile: Power Energy',
     `- Distribuidores autorizados por zona: ${SITE_URL}/distribuidores`,
@@ -36,8 +43,14 @@ async function build(ssr) {
   for (const family of ssr.FAMILIES) {
     const entry = families.get(family.id);
     if (!entry) continue;
-    lines.push(`- [${entry.label}](${SITE_URL}${ssr.familyPath(family.id)}): ${entry.count} productos`);
+    const content = ssr.familyContent?.(family.id);
+    lines.push(`- [${content?.h1 || entry.label}](${SITE_URL}${ssr.familyPath(family.id)}): ${entry.count} productos.${content ? ` ${content.description}` : ''}`);
+    // Un mismo nombre de modelo puede tener dos URL (ej. dos grupos con el
+    // mismo nombre renombrado): se lista una vez para no confundir.
+    const vistos = new Set();
     for (const [path, modelo] of [...entry.modelos].sort((a, b) => a[1].localeCompare(b[1], 'es'))) {
+      if (vistos.has(modelo)) continue;
+      vistos.add(modelo);
       lines.push(`  - [${modelo}](${SITE_URL}${path})`);
     }
   }
@@ -48,6 +61,12 @@ async function build(ssr) {
       const resumen = (post.resumen || '').replace(/\s+/g, ' ').trim();
       lines.push(`- [${post.titulo}](${SITE_URL}/blog/${post.slug})${resumen ? `: ${resumen}` : ''}`);
     }
+  }
+
+  const preguntas = ssr.FAMILY_CONTENT ? Object.entries(ssr.FAMILY_CONTENT).filter(([id]) => families.has(id)).flatMap(([id, content]) => content.faqs.map((faq) => ({ ...faq, path: ssr.familyPath(id) }))) : [];
+  if (preguntas.length) {
+    lines.push('', '## Preguntas frecuentes', '');
+    for (const faq of preguntas) lines.push(`- **${faq.q}** ${faq.a} ([ver](${SITE_URL}${faq.path}))`);
   }
 
   lines.push('', '## Opcional', '', `- [Catálogo completo](${SITE_URL}/catalogo)`, `- [Línea Lumex](${SITE_URL}/lumex)`, `- [Sitemap](${SITE_URL}/sitemap.xml)`, '');

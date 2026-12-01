@@ -3,6 +3,7 @@ import { ProductCard } from '../components/ProductCard.jsx';
 import { FAMILIES, resolveFamily, resolveModelo, modeloSlug, buildProductGroups, isLumex } from '../lib/api.js';
 import { familyPath } from '../lib/routes.js';
 import { usePageTitle, pageTitle, modeloHeading } from '../lib/seo.js';
+import { familyContent } from '../lib/familyContent.js';
 import { NotFoundPage } from './NotFoundPage.jsx';
 
 const PAGE_SIZE = 24;
@@ -49,11 +50,14 @@ export function CategoryPage({ productos, galeriaGrupos, route, onNavigate }) {
   const fichas = useMemo(() => buildProductGroups(filtered, galeriaGrupos), [filtered, galeriaGrupos]);
   const visible = fichas.slice(0, visibleCount);
   const activeFamilyLabel = FAMILIES.find((family) => family.id === activeFamily)?.label;
+  // Texto editorial (intro + preguntas) solo en la pagina de la familia, no en
+  // cada modelo: ahi el contenido propio es la ficha.
+  const content = !isLumexView && !activeModeloSlug ? familyContent(activeFamily) : null;
 
   const modeloNoExiste = route.name === 'modelo' && !activeModelo;
   // Con modelo inexistente el titulo lo pone NotFoundPage (los efectos del
   // hijo corren antes que los del padre, asi que aca no se pisa).
-  usePageTitle(modeloNoExiste ? null : pageTitle({ name: route.name, familia: activeFamilyLabel, modelo: activeModelo }));
+  usePageTitle(modeloNoExiste ? null : pageTitle({ name: route.name, familia: activeFamilyLabel, familiaId: activeFamily, modelo: activeModelo }));
 
   function selectFamily(familyId) {
     setVisibleCount(PAGE_SIZE);
@@ -81,7 +85,13 @@ export function CategoryPage({ productos, galeriaGrupos, route, onNavigate }) {
           <p>Línea Lumex dentro del catálogo Faretto: campanas industriales, paneles LED y equipos estancos.</p>
         </div>
       ) : (
-        <h1 className="cat-title">{activeModelo ? modeloHeading(activeFamilyLabel, activeModelo) : (activeFamilyLabel || 'Catálogo Faretto')}</h1>
+        <h1 className="cat-title">{activeModelo ? modeloHeading(activeFamilyLabel, activeModelo) : (content?.h1 || activeFamilyLabel || 'Catálogo Faretto')}</h1>
+      )}
+
+      {content?.intro?.length > 0 && (
+        <div className="cat-intro">
+          {content.intro.map((paragraph) => <p key={paragraph.slice(0, 40)}>{paragraph}</p>)}
+        </div>
       )}
 
       <div className={`cat-body ${activeFamily && !isLumexView ? '' : 'cat-body-full'}`}>
@@ -137,6 +147,18 @@ export function CategoryPage({ productos, galeriaGrupos, route, onNavigate }) {
                 Cargar más
               </button>
             </div>
+          )}
+
+          {content?.faqs?.length > 0 && (
+            <section className="cat-faq" aria-labelledby="cat-faq-title">
+              <h2 id="cat-faq-title">Preguntas frecuentes sobre {content.h1.replace(/ Faretto$/, '').toLowerCase()}</h2>
+              {content.faqs.map((faq) => (
+                <details key={faq.q} open>
+                  <summary>{faq.q}</summary>
+                  <p>{faq.a}</p>
+                </details>
+              ))}
+            </section>
           )}
         </div>
       </div>
